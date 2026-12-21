@@ -224,9 +224,11 @@ async function adminPage(request: Request, env: Env): Promise<Response> {
     "SELECT slug, name, public_url, repository_url, status_note FROM projects ORDER BY name"
   ).all<{slug:string;name:string;public_url:string|null;repository_url:string|null;status_note:string}>();
   const rows = (projects.results || []).map(p => `<tr><td>${escapeHtml(p.name)}</td><td>${p.public_url ? `<a href="${escapeHtml(p.public_url)}" rel="noopener noreferrer" target="_blank">${escapeHtml(p.public_url)}</a>` : "تأیید نشده"}</td><td>${p.repository_url ? `<a href="${escapeHtml(p.repository_url)}" rel="noopener noreferrer" target="_blank">مخزن</a>` : "ثبت نشده"}</td><td>${escapeHtml(p.status_note)}</td></tr>`).join("");
-  const csrf = await env.DB.prepare("SELECT csrf_hash FROM admin_sessions WHERE token_hash = ?")
-    .bind(await sha256Hex(readCookie(request, SESSION_COOKIE) || "")).first<{csrf_hash:string}>();
-  const csrfToken = csrf ? await recoverCsrfUnavailable() : "";
+  const sessionToken = readCookie(request, SESSION_COOKIE);
+  if (!sessionToken) return html("نشست معتبر نیست.", 401);
+  const csrfToken = randomToken(32);
+  await env.DB.prepare("UPDATE admin_sessions SET csrf_hash = ? WHERE token_hash = ? AND revoked_at IS NULL")
+    .bind(await sha256Hex(csrfToken), await sha256Hex(sessionToken)).run();
   const body = `<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مرکز مدیریت پروژه‌ها</title><style>body{font-family:system-ui;background:#f5f7fb;color:#172033;margin:0;padding:28px}main{max-width:1100px;margin:auto;background:white;padding:24px;border-radius:18px;box-shadow:0 8px 32px #14213d12}h1{margin-top:0}table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:12px;border-bottom:1px solid #e6eaf0}th{background:#f8fafc}a{color:#1457a6}small{color:#64748b}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}button{border:0;border-radius:9px;padding:10px 16px;background:#172033;color:white;cursor:pointer}</style><main><div class="top"><div><h1>مرکز مدیریت پروژه‌ها</h1><p>حساب مدیر: <b>${escapeHtml(session.email)}</b> · نقش: ${escapeHtml(session.role)}</p></div><form method="post" action="/logout"><input type="hidden" name="csrf" value="${csrfToken}"><button type="submit">خروج امن</button></form></div><h2>فهرست پروژه‌ها</h2><p><small>وضعیت استقرار و سلامت سرویس‌ها در این جدول هنوز به‌صورت زنده پایش نمی‌شود.</small></p><table><thead><tr><th>پروژه</th><th>نشانی عمومی</th><th>مخزن</th><th>یادداشت وضعیت</th></tr></thead><tbody>${rows}</tbody></table></main></html>`;
   return new Response(body, { headers: securityHeaders("text/html; charset=utf-8") });
 }
@@ -332,6 +334,3 @@ function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), { status, headers: securityHeaders("application/json; charset=utf-8") });
 }
 
-// The CSRF token is stored only as a hash; a later revision will issue a
-// separate short-lived logout token. This function intentionally fails closed.
-async function recoverCsrfUnavailable(): Promise<string> { return ""; }
