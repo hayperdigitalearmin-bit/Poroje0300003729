@@ -241,7 +241,10 @@ async function readSession(request: Request, env: Env): Promise<SessionRow|null>
   const token = readCookie(request, SESSION_COOKIE);
   if (!token) return null;
   const row = await env.DB.prepare(
-    "SELECT email, role, csrf_hash, expires_at FROM admin_sessions WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?"
+    `SELECT s.email, u.role, s.csrf_hash, s.expires_at
+     FROM admin_sessions s
+     INNER JOIN admin_users u ON lower(u.email) = lower(s.email)
+     WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND u.active = 1`
   ).bind(await sha256Hex(token), Math.floor(Date.now() / 1000)).first<SessionRow>();
   return row || null;
 }
