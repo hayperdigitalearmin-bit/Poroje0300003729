@@ -223,7 +223,11 @@ async function adminPage(request: Request, env: Env): Promise<Response> {
   const projects = await env.DB.prepare(
     "SELECT slug, name, public_url, repository_url, status_note FROM projects ORDER BY name"
   ).all<{slug:string;name:string;public_url:string|null;repository_url:string|null;status_note:string}>();
-  const rows = (projects.results || []).map(p => `<tr><td>${escapeHtml(p.name)}</td><td>${p.public_url ? `<a href="${escapeHtml(p.public_url)}" rel="noopener noreferrer" target="_blank">${escapeHtml(p.public_url)}</a>` : "تأیید نشده"}</td><td>${p.repository_url ? `<a href="${escapeHtml(p.repository_url)}" rel="noopener noreferrer" target="_blank">مخزن</a>` : "ثبت نشده"}</td><td>${escapeHtml(p.status_note)}</td></tr>`).join("");
+  const rows = (projects.results || []).map(p => {
+    const publicHref = safeHttpsUrl(p.public_url);
+    const repositoryHref = safeHttpsUrl(p.repository_url);
+    return `<tr><td>${escapeHtml(p.name)}</td><td>${publicHref ? `<a href="${escapeHtml(publicHref)}" rel="noopener noreferrer" target="_blank">${escapeHtml(p.public_url || "")}</a>` : "تأیید نشده"}</td><td>${repositoryHref ? `<a href="${escapeHtml(repositoryHref)}" rel="noopener noreferrer" target="_blank">مخزن</a>` : "ثبت نشده"}</td><td>${escapeHtml(p.status_note)}</td></tr>`;
+  }).join("");
   const sessionToken = readCookie(request, SESSION_COOKIE);
   if (!sessionToken) return html("نشست معتبر نیست.", 401);
   const csrfToken = randomToken(32);
@@ -276,6 +280,13 @@ function loginPage(): Response {
 function safeReturnPath(value: string|null): string {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/admin";
   return value;
+}
+function safeHttpsUrl(value: string|null): string|null {
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch { return null; }
 }
 function readCookie(request: Request, name: string): string|null {
   const cookie = request.headers.get("Cookie") || "";
