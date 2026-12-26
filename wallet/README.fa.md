@@ -58,3 +58,22 @@ Workflow فایل `.github/workflows/payment-standard.yml` تنظیمات و آ�
 ## استفاده در مخزن‌های آینده
 
 برای هر مخزن جدید، پوشهٔ `wallet/` و فایل `.github/workflows/payment-standard.yml` را از یکی از مخزن‌های استانداردشده کپی کنید. تا زمان تأیید مقصد و endpoint سفارش، مقدار هدایت زنده را خاموش نگه دارید.
+
+
+## Workflow مشترک برای مخزن‌های آینده
+
+این مخزن فایل workflow قابل استفادهٔ مجدد را در مسیر `.github/workflows/payment-standard-reusable.yml` نگه می‌دارد. پس از ادغام این تغییر، مخزن جدید می‌تواند workflow محلی خود را به شکل زیر تعریف کند:
+
+```yaml
+name: Payment Standard
+on:
+  push:
+    paths: ["wallet/**", ".github/workflows/payment-standard.yml"]
+  pull_request:
+    paths: ["wallet/**", ".github/workflows/payment-standard.yml"]
+jobs:
+  validate:
+    uses: hayperdigitalearmin-bit/Poroje0300003729/.github/workflows/payment-standard-reusable.yml@main
+```
+
+برای استفاده در مخزن‌های جدید، پوشهٔ `wallet/` را نیز کپی کنید. workflow مشترک تنظیمات، قرارداد سمت سرور و آزمون‌های ماژول را اجرا می‌کند؛ هدایت زنده تا تأیید مقصد همچنان خاموش می‌ماند.
