@@ -5,7 +5,7 @@
 ## قابلیت‌های پیاده‌سازی‌شده در کد
 - صفحه ورود فارسی و راست‌چین.
 - ورود Google OpenID Connect با Authorization Code + PKCE.
-- کنترل state، nonce، امضای RS256 و JWKS گوگل، issuer، audience، زمان انقضا و email_verified.
+- کنترل state متصل به کوکی تصادفی و HttpOnly مرورگر، nonce، PKCE، امضای RS256 و JWKS گوگل، issuer، audience، زمان انقضا و email_verified.
 - allowlist مدیران و نقش‌های owner/admin/operator/viewer.
 - نشست تصادفی سمت سرور با کوکی HttpOnly/Secure/SameSite و انقضای ۸ ساعته.
 - ابطال نشست هنگام خروج، ثبت رویداد audit و محدودسازی تلاش ورود با D1.
@@ -33,8 +33,9 @@
 
 ## آماده‌سازی D1
 1. یک D1 database بسازید.
-2. فایل `schema.sql` را اجرا کنید.
-3. پیش از باز کردن عمومی سرویس، مدیر مالک را با ایمیل دقیق حساب گوگل خود به صورت دستی اضافه کنید:
+2. فایل `schema.sql` را برای دیتابیس تازه اجرا کنید.
+3. اگر دیتابیس قبلاً ساخته شده، ابتدا migration شماره `0002-oauth-browser-binding.sql` را اجرا کنید؛ این migration برای جدول موجود `oauth_transactions` است.
+4. پیش از باز کردن عمومی سرویس، مدیر مالک را با ایمیل دقیق حساب گوگل خود به صورت دستی اضافه کنید:
 
 ```sql
 INSERT INTO admin_users (email, role, active, created_at)
@@ -45,7 +46,7 @@ VALUES ('YOUR_GOOGLE_EMAIL', 'owner', 1, unixepoch());
 
 ## تست‌های لازم پیش از انتشار
 - کاربر خارج از allowlist باید 403 بگیرد.
-- state/nonce اشتباه یا تکراری باید رد شود.
+- state اشتباه، تکراری یا متعلق به مرورگر دیگر باید رد شود.
 - callback اشتباه باید رد شود.
 - نشست منقضی یا revoked باید رد شود.
 - کوکی باید HttpOnly و Secure باشد.
