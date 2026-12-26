@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS oauth_transactions (
   code_verifier TEXT NOT NULL,
   return_path TEXT NOT NULL,
   expires_at INTEGER NOT NULL,
-  consumed_at INTEGER
+  consumed_at INTEGER,
+  browser_binding_hash TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_oauth_transactions_expiry ON oauth_transactions(expires_at);
 
