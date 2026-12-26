@@ -15,6 +15,7 @@ interface OAuthTransaction {
   return_path: string;
   expires_at: number;
   consumed_at: number | null;
+  browser_binding_hash: string;
 }
 
 interface SessionRow {
@@ -28,6 +29,7 @@ const GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
 const GOOGLE_JWKS = "https://www.googleapis.com/oauth2/v3/certs";
 const SESSION_COOKIE = "__Host-admin_session";
+const OAUTH_BINDING_COOKIE = "__Host-oauth_binding";
 const TX_TTL_SECONDS = 10 * 60;
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
 const RATE_WINDOW_SECONDS = 15 * 60;
@@ -87,13 +89,15 @@ async function startGoogleLogin(request: Request, env: Env): Promise<Response> {
   const verifier = randomToken(48);
   const challenge = await sha256Base64Url(verifier);
   const id = crypto.randomUUID();
+  const browserBinding = randomToken(32);
+  const browserBindingHash = await sha256Hex(browserBinding);
   const stateHash = await sha256Hex(state);
   const returnPath = safeReturnPath(new URL(request.url).searchParams.get("next"));
 
   await env.DB.prepare(
-    `INSERT INTO oauth_transactions (id, state_hash, nonce, code_verifier, return_path, expires_at, consumed_at)
-     VALUES (?, ?, ?, ?, ?, ?, NULL)`
-  ).bind(id, stateHash, nonce, verifier, returnPath, now + TX_TTL_SECONDS).run();
+    `INSERT INTO oauth_transactions (id, state_hash, nonce, code_verifier, return_path, expires_at, consumed_at, browser_binding_hash)
+     VALUES (?, ?, ?, ?, ?, ?, NULL, ?)`
+  ).bind(id, stateHash, nonce, verifier, returnPath, now + TX_TTL_SECONDS, browserBindingHash).run();
 
   const callback = new URL("/auth/google/callback", env.AUTH_BASE_URL).toString();
   const auth = new URL(GOOGLE_AUTH);
@@ -113,6 +117,7 @@ async function startGoogleLogin(request: Request, env: Env): Promise<Response> {
       Location: auth.toString(),
       "Cache-Control": "no-store",
       "Referrer-Policy": "no-referrer",
+      "Set-Cookie": `${OAUTH_BINDING_COOKIE}=${browserBinding}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${TX_TTL_SECONDS}`,
     },
   });
 }
@@ -124,10 +129,13 @@ async function finishGoogleLogin(request: Request, env: Env): Promise<Response> 
   if (!code || !state) return html("پاسخ ورود گوگل ناقص است.", 400);
 
   const stateHash = await sha256Hex(state);
+  const browserBinding = readCookie(request, OAUTH_BINDING_COOKIE);
+  if (!browserBinding) return html("نشست مرورگر برای تکمیل ورود معتبر نیست؛ از ابتدا تلاش کنید.", 400);
+  const browserBindingHash = await sha256Hex(browserBinding);
   const tx = await env.DB.prepare(
     "SELECT * FROM oauth_transactions WHERE state_hash = ? AND expires_at > ? AND consumed_at IS NULL"
   ).bind(stateHash, Math.floor(Date.now() / 1000)).first<OAuthTransaction>();
-  if (!tx) return html("درخواست ورود منقضی یا قبلاً استفاده شده است. از ابتدا وارد شوید.", 400);
+  if (!tx || tx.browser_binding_hash !== browserBindingHash) return html("درخواست ورود به این مرورگر تعلق ندارد یا منقضی شده است. از ابتدا وارد شوید.", 400);
 
   const consumed = await env.DB.prepare(
     "UPDATE oauth_transactions SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL AND expires_at > ?"
@@ -179,6 +187,7 @@ async function finishGoogleLogin(request: Request, env: Env): Promise<Response> 
     "Referrer-Policy": "no-referrer",
     "Set-Cookie": `${SESSION_COOKIE}=${sessionToken}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}`,
   });
+  headers.append("Set-Cookie", `${OAUTH_BINDING_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
   return new Response(null, { status: 302, headers });
 }
 
