@@ -68,3 +68,38 @@
 - GitHub Actions run #5 برای TypeScript Check آغاز شده؛ نتیجه سبز هنوز تأیید نشده است.
 - تا پایان migration، تست امنیتی و TypeScript Check موفق، Worker نباید deploy شود.
 - فهرست اقدام‌های مالک: [NEXT-OWNER-ACTIONS.fa.md](./NEXT-OWNER-ACTIONS.fa.md).
+
+
+## گزارش تکمیلی 2026-12-30 — اتوماسیون و فرصت‌های رسمی
+
+- بازبینی زنده نشان داد اتوماسیون روزانه با شناسه `6b29ac3233648191b5ab9eaf38dfe723` پس از اجرای موفق 2026-12-29 در وضعیت `paused` و `is_enabled=false` قرار گرفته بود.
+- در 2026-12-30 با حفظ همان prompt و برنامه روزانه Asia/Tehran مجدداً فعال شد؛ ابزار نتیجه `success=true` و وضعیت `active` را برگرداند. اجرای دستی فوری نیز آغاز شد؛ نتیجه نهایی آن در این سند ادعا نمی‌شود.
+- مخزن مرکزی قابل‌دسترسی در حساب متصل: `hayperdigitalearmin-bit/Poroje0300003729`؛ دسترسی admin/push تأیید شد. این اصلاحات فقط در branch مستندات انجام می‌شود و به main ادغام نمی‌شود.
+
+### فرصت‌های رسمی بررسی‌شده
+
+1. **TinyFish for Startups — قابل‌بررسی، اما هنوز واجدشرایطی اثبات نشده.** برنامه رسمی Tier 1 برای تیم مستقل pre-production (idea/prototype/private beta) تا سقف ارزش اعلامی $7,000 دارد: TinySearch/TinyFetch رایگان با 4x rate limits برای 6 ماه و $100 اعتبار ماهانه برای 6 ماه در TinyAgent/TinyBrowser/TinyMonitor. شرط مهم: verified business email domain؛ برنامه برای محصول واقعی که از TinyFish استفاده می‌کند و یک درخواست به‌ازای هر شرکت است. کاربر در حال حاضر TinyFish را به‌عنوان ابزار ChatGPT در دسترس دارد؛ این به‌تنهایی اثبات integration محصول یا eligibility نیست. کانال رسمی: https://www.tinyfish.ai/startups و پرسش‌ها: accelerator@tinyfish.ai. هیچ درخواست/ایمیلی ارسال نشده.
+2. **Cloudflare for Startups — بالقوه مناسب، اما فعلاً مسدود به‌علت ریسک صورتحساب و احراز صلاحیت.** Tier 3 تا $10,000 credit برای شرکت for-profit و bootstrapped/self-funded یا زیر $1M funding تبلیغ شده است. برنامه به محصول فناوری متعلق به شرکت نیاز دارد؛ credits یک‌ساله/تا مصرف، Workers AI از 2026-12-01 خارج از پوشش، AI Gateway و Registrar نیز خارج از پوشش‌اند. داشتن payment method لازم است و پس از اتمام/انقضای credit هزینه عادی ممکن است شارژ شود؛ همچنین Cloudflare حق استفاده از نام و لوگوی شرکت در مواد بازاریابی را می‌گیرد. با بودجه صفر، تا بررسی و پذیرش آگاهانه این شروط هیچ درخواست/اتصال/پرداختی انجام نشود. منبع رسمی: https://www.cloudflare.com/startups/.
+3. **GitHub for Startups — فعلاً نامتناسب.** برنامه رسمی $10,000 credits را برای استارتاپ‌های دارای funding بیرونی و وابستگی/معرفی از partner مورد تأیید GitHub ارائه می‌کند؛ عدم دریافت قبلی credit/Enterprise و شرایط Enterprise نیز مطرح است. شواهد فعلی، funding یا referral واجدشرایط را نشان نمی‌دهد؛ بنابراین درخواست توصیه نمی‌شود. منابع: https://github.com/enterprise/startups و https://github.com/enterprise/startups/partners.
+
+### وضعیت ابزارها در فهرست اپ‌ها
+
+- نصب/فعال در ChatGPT: TinyFish، Amplitude، HubSpot، Zoho CRM، Notion، Gmail.
+- HubSpot و Zoho هر دو نصب‌شده‌اند؛ CRM موازی نسازیم و از HubSpot موجود به‌عنوان CRM اصلی استفاده کنیم، پس از بررسی زنده schema و دسترسی.
+- Amplitude برای تحلیل رویدادهای محصول نصب است، اما وجود نصب به معنی وجود داده/SDK/رویداد ثبت‌شده نیست؛ پیش از تصمیم محصول باید پروژه و event instrumentation بررسی شود.
+- Apify/Browserbase/Browser Use در این بررسی به‌عنوان اتصال آماده تأیید نشدند؛ TinyFish فعلی برای جست‌وجو و پژوهش وب کافی است. Browserbase/API key و ابزارهای مصرفی پولی با بودجه صفر پیشنهاد نمی‌شوند.
+
+### Funnel و هزینه
+
+- Discovered: 3 برنامه رسمی (TinyFish، Cloudflare، GitHub).
+- Verified: صفحات رسمی و شرایط کلیدی بالا بررسی شد.
+- Shortlisted: هیچ درخواست بیرونی در وضعیت ارسال/پذیرش نیست؛ TinyFish فقط گزینه آماده‌سازی مشروط است.
+- Contacted / Responded / Meeting / Proposal / Signed / Onboarding / Active: هیچ مورد جدیدی ثبت یا ادعا نشده است.
+- CRM records created/updated: 0. External messages sent: 0. Purchases/subscriptions/payments: 0. Reported spend: $0.
+
+### اقدام بعدی
+
+- ابتدا دامنه ایمیل تجاری قابل‌تأیید و مالکیت/نوع شرکت و مرحله واقعی محصول را مستند کن.
+- پیش از هر Cloudflare application، ریسک payment method، auto-billing پس از credits، مالیات، حق استفاده از لوگو و خدمات خارج از پوشش را بررسی و تصمیم موردی مالک را بگیر.
+- TinyFish را فقط پس از اثبات کاربرد واقعی در یک محصول و ایمیل دامنه تجاری، برای یک شرکت درخواست کن.
+- GitHub startup credits را تا وجود funding بیرونی و partner referral واجدشرایط کنار بگذار.
